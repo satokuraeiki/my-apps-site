@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>買い物リスト ダッシュボード</title>
+<style>
+.viz-root{color-scheme:light;--bg:#f4f4f2;--surface-1:#fcfcfb;--border:#e2e1dc;--grid:#ecebe7;--text-primary:#0b0b0b;--text-secondary:#52514e;--text-muted:#8a8984;--s1:#2a78d6;--s2:#eb6834;--up:#008300;--down:#e34948}
+@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])) .viz-root{color-scheme:dark;--bg:#111110;--surface-1:#1a1a19;--border:#2e2e2c;--grid:#262624;--text-primary:#f0efec;--text-secondary:#c3c2b7;--text-muted:#8a8984;--s1:#3987e5;--s2:#d95926;--up:#0ca30c;--down:#e66767}}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,"Hiragino Sans","Yu Gothic UI",sans-serif}
+.viz-root{background:var(--bg);color:var(--text-primary);min-height:100vh;padding:20px}
+h1{font-size:20px;margin:0 0 4px}.sub{color:var(--text-secondary);font-size:12px;margin-bottom:16px}
+.warn{font-size:12px;color:var(--down);margin-bottom:10px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:16px}
+.card{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;padding:14px}
+.kpi .l{font-size:12px;color:var(--text-secondary)}.kpi .v{font-size:28px;font-weight:700;margin-top:4px}.kpi .n{font-size:11px;color:var(--text-muted)}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px;align-items:center}
+.filters button{border:1px solid var(--border);background:var(--surface-1);color:var(--text-primary);border-radius:999px;padding:6px 14px;font-size:13px;cursor:pointer}
+.filters button.on{background:var(--text-primary);color:var(--surface-1);border-color:var(--text-primary)}
+.filters input{border:1px solid var(--border);background:var(--surface-1);color:var(--text-primary);border-radius:8px;padding:6px 10px;font-size:13px;margin-left:auto}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}@media(max-width:900px){.grid2{grid-template-columns:1fr}}
+.card h2{font-size:14px;margin:0 0 2px}.card .d{font-size:11px;color:var(--text-muted);margin-bottom:8px}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--text-secondary);margin-bottom:6px}.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+svg text{fill:var(--text-secondary);font-size:11px}
+.tip{position:fixed;pointer-events:none;background:var(--surface-1);border:1px solid var(--border);border-radius:8px;padding:8px 10px;font-size:12px;box-shadow:0 4px 14px rgba(0,0,0,.15);display:none;z-index:9;line-height:1.5}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th{position:sticky;top:0;background:var(--surface-1);text-align:right;padding:8px 6px;border-bottom:1px solid var(--border);color:var(--text-secondary);font-weight:600;cursor:pointer;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}td{padding:7px 6px;border-bottom:1px solid var(--grid);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+tr:hover td{background:var(--grid)}.tbl{max-height:600px;overflow:auto}
+.up{color:var(--up)}.down{color:var(--down)}.tag{display:inline-block;font-size:10.5px;padding:1px 7px;border-radius:999px;border:1px solid var(--border);color:var(--text-secondary);margin-left:4px}
+.tag.both{border-color:var(--s2);color:var(--text-primary)}.tag.both::before{content:"★ ";color:var(--s2)}
+.bar{display:inline-block;height:6px;border-radius:3px;background:var(--s1);vertical-align:middle;margin-left:6px}
+.note{font-size:11px;color:var(--text-muted);margin-top:12px;line-height:1.6}
+</style><meta name="robots" content="noindex,nofollow">
+</head>
+<body><div class="viz-root">
+<h1>🛒 買い物リスト ダッシュボード</h1>
+<div class="sub" id="sub"></div>
+<div class="warn" id="warn"></div>
+<div class="kpis" id="kpis"></div>
+<div class="filters" id="filters"></div>
+<div class="grid2">
+ <div class="card"><h2>安値乖離率 × 配当利回り</h2><div class="d">左上の枠（安値10%以内・利回り3%以上）が両条件該当ゾーン。大きい点は保有銘柄</div>
+  <div class="legend"><span><i style="background:var(--s2)"></i>両条件該当</span><span><i style="background:var(--s1)"></i>その他</span></div>
+  <svg id="scatter" width="100%" viewBox="0 0 520 340"></svg></div>
+ <div class="card"><h2>予想配当利回りランキング</h2><div class="d">3%ライン（点線）を超える銘柄が配当条件該当。● は保有銘柄</div>
+  <div class="legend"><span><i style="background:var(--s2)"></i>両条件該当</span><span><i style="background:var(--s1)"></i>その他</span></div>
+  <svg id="bars" width="100%"></svg></div>
+</div>
+<div class="card"><h2>銘柄一覧</h2><div class="d">列見出しクリックで並べ替え</div><div class="tbl"><table id="tbl"></table></div></div>
+<div class="note">データ：Yahoo Finance（非公式）から自動取得。年間配当＝Yahooの予想配当、PER＝実績PER、配当性向＝予想配当÷実績EPS、年初来高安＝1月以降の日足の高値・安値。会社発表値と異なる場合があります。投資判断はご自身で。</div>
+<div class="tip" id="tip"></div>
+</div>
+<script>
+const D=[{"name":"三菱商事","code":"8058","mark":false,"hold":0,"price":5149,"chg":-133,"pct":-2.52,"low":3610,"high":6012,"dev":42.63,"div":126,"yld":2.45,"per":17.96,"pbr":1.93,"payout":44,"nearLow":"非該当","divOK":"非該当","both":"非該当","time":1796970600},{"name":"三菱UFJ FG","code":"8306","mark":false,"hold":20,"price":3059,"chg":-125,"pct":-3.93,"low":2516.5,"high":3813,"dev":21.56,"div":104,"yld":3.4,"per":12.54,"pbr":1.51,"payout":42.6,"nearLow":"非該当","divOK":"該当","both":"非該当","time":1796970600},{"name":"三菱重工","code":"7011","mark":true,"hold":0,"price":3017,"chg":-54,"pct":-1.76,"low":2602.5,"high":5208,"dev":15.93,"div":30,"yld":0.99,"per":32.94,"pbr":3.15,"payout":32.8,"nearLow":"非該当","divOK":"非該当","both":"非該当","time":1796970600},{"name":"東京海上HD","code":"8766","mark":false,"hold":0,"price":583.6,"chg":-7.5,"pct":-1.27,"low":368.6,"high":616.5,"dev":58.33,"div":15.7,"yld":2.69,"per":null,"pbr":2.08,"payout":null,"nearLow":"非該当","divOK":"非該当","both":"非該当","time":1796970600},{"name":"アサヒGHD","code":"2502","mark":false,"hold":0,"price":1823.5,"chg":-1.5,"pct":-0.08,"low":1452.5,"high":1856.5,"dev":25.54,"div":62,"yld":3.4,"per":14.97,"pbr":0.86,"payout":50.9,"nearLow":"非該当","divOK":"該当","both":"非該当","time":1796970600},{"name":"みずほリース","code":"8425","mark":false,"hold":0,"price":1384,"chg":-15,"pct":-1.07,"low":1224,"high":1544,"dev":13.07,"div":55,"yld":3.97,"per":6.5,"pbr":0.74,"payout":25.8,"nearLow":"非該当","divOK":"該当","both":"非該当","time":1796970600},{"name":"三菱HCキャピタル","code":"8593","mark":false,"hold":0,"price":1260,"chg":-10.5,"pct":-0.83,"low":1239.5,"high":1541.5,"dev":1.65,"div":52,"yld":4.13,"per":18.42,"pbr":0.91,"payout":76,"nearLow":"該当","divOK":"該当","both":"該当","time":1796970600},{"name":"ヒューリック","code":"3003","mark":false,"hold":0,"price":1949.5,"chg":0,"pct":0,"low":1621,"high":2094,"dev":20.27,"div":73,"yld":3.74,"per":12.02,"pbr":1.56,"payout":45,"nearLow":"非該当","divOK":"該当","both":"非該当","time":1796970600},{"name":"全国保証","code":"7164","mark":false,"hold":0,"price":3258,"chg":-9,"pct":-0.28,"low":2780,"high":3308,"dev":17.19,"div":125,"yld":3.84,"per":13.1,"pbr":1.74,"payout":50.3,"nearLow":"非該当","divOK":"該当","both":"非該当","time":1796970600},{"name":"野村不動産HD","code":"3231","mark":false,"hold":100,"price":890,"chg":-1,"pct":-0.11,"low":835.6,"high":1166,"dev":6.51,"div":44,"yld":4.94,"per":9.66,"pbr":0.93,"payout":47.8,"nearLow":"該当","divOK":"該当","both":"該当","time":1796970600},{"name":"積水ハウス","code":"1928","mark":false,"hold":0,"price":3240,"chg":-112,"pct":-3.34,"low":3181,"high":3832,"dev":1.85,"div":146,"yld":4.51,"per":8.49,"pbr":0.96,"payout":38.2,"nearLow":"該当","divOK":"該当","both":"該当","time":1796970600},{"name":"住友林業","code":"1911","mark":false,"hold":0,"price":1081,"chg":-16,"pct":-1.46,"low":1069.5,"high":1874.5,"dev":1.08,"div":50,"yld":4.63,"per":8.57,"pbr":0.63,"payout":39.7,"nearLow":"該当","divOK":"該当","both":"該当","time":1796970600},{"name":"住友電工","code":"5802","mark":false,"hold":20,"price":1423,"chg":-76.5,"pct":-5.1,"low":1220,"high":3712.5,"dev":16.64,"div":45,"yld":3.16,"per":14.26,"pbr":1.54,"payout":45.1,"nearLow":"非該当","divOK":"該当","both":"非該当","time":1796970600},{"name":"INPEX","code":"1605","mark":true,"hold":0,"price":3364,"chg":-76,"pct":-2.21,"low":3020,"high":4955,"dev":11.39,"div":112,"yld":3.33,"per":7.71,"pbr":0.78,"payout":25.7,"nearLow":"非該当","divOK":"該当","both":"非該当","time":1796970600},{"name":"地主","code":"3252","mark":true,"hold":0,"price":2846,"chg":-21,"pct":-0.73,"low":2613,"high":3680,"dev":8.92,"div":140,"yld":4.92,"per":5.95,"pbr":1.12,"payout":29.3,"nearLow":"該当","divOK":"該当","both":"該当","time":1796970600},{"name":"群馬銀行","code":"8334","mark":true,"hold":0,"price":2205.5,"chg":-99,"pct":-4.3,"low":1730,"high":3227,"dev":27.49,"div":74,"yld":3.36,"per":12.72,"pbr":1.34,"payout":42.7,"nearLow":"非該当","divOK":"該当","both":"非該当","time":1796970600},{"name":"ひろぎんHD","code":"7337","mark":false,"hold":0,"price":1951,"chg":-82,"pct":-4.03,"low":1585.5,"high":2486.5,"dev":23.05,"div":77,"yld":3.95,"per":11.09,"pbr":0.97,"payout":43.8,"nearLow":"非該当","divOK":"該当","both":"非該当","time":1796970600},{"name":"ふくおかFG","code":"8354","mark":false,"hold":0,"price":6141,"chg":-248,"pct":-3.88,"low":5068,"high":8060,"dev":21.17,"div":270,"yld":4.4,"per":11.47,"pbr":1.04,"payout":50.4,"nearLow":"非該当","divOK":"該当","both":"非該当","time":1796970600},{"name":"七十七銀行","code":"8341","mark":false,"hold":0,"price":2977,"chg":-111,"pct":-3.59,"low":2519,"high":4264,"dev":18.18,"div":109,"yld":3.66,"per":10.06,"pbr":0.89,"payout":36.8,"nearLow":"非該当","divOK":"該当","both":"非該当","time":1796970600},{"name":"ちゅうぎんFG","code":"5832","mark":true,"hold":0,"price":3127,"chg":-130,"pct":-3.99,"low":2479.5,"high":3873,"dev":26.11,"div":146,"yld":4.67,"per":10.68,"pbr":0.84,"payout":49.9,"nearLow":"非該当","divOK":"該当","both":"非該当","time":1796970600},{"name":"山口FG","code":"8418","mark":false,"hold":0,"price":2674.5,"chg":-136.5,"pct":-4.86,"low":2126,"high":3618,"dev":25.8,"div":104,"yld":3.89,"per":15.04,"pbr":0.8,"payout":58.5,"nearLow":"非該当","divOK":"該当","both":"非該当","time":1796970600},{"name":"千葉銀行","code":"8331","mark":true,"hold":0,"price":2256.5,"chg":-117,"pct":-4.93,"low":1764,"high":2896,"dev":27.92,"div":60,"yld":2.66,"per":14.77,"pbr":1.2,"payout":39.3,"nearLow":"非該当","divOK":"非該当","both":"非該当","time":1796970600},{"name":"いよぎんHD","code":"5830","mark":false,"hold":0,"price":2769,"chg":-116.5,"pct":-4.04,"low":2565,"high":4117,"dev":7.95,"div":80,"yld":2.89,"per":10.28,"pbr":0.89,"payout":29.7,"nearLow":"該当","divOK":"非該当","both":"非該当","time":1796970600},{"name":"山陰合同銀行","code":"8381","mark":true,"hold":0,"price":1860.5,"chg":-71.5,"pct":-3.7,"low":1446,"high":2701,"dev":28.67,"div":72,"yld":3.87,"per":11.37,"pbr":0.88,"payout":44,"nearLow":"非該当","divOK":"該当","both":"非該当","time":1796970600},{"name":"西日本フィナンシャルHD","code":"7189","mark":true,"hold":0,"price":3968,"chg":-198,"pct":-4.75,"low":3200,"high":5163,"dev":24,"div":143,"yld":3.6,"per":11.32,"pbr":0.87,"payout":40.8,"nearLow":"非該当","divOK":"該当","both":"非該当","time":1796970600},{"name":"八十二長野銀行","code":"8359","mark":false,"hold":0,"price":2060.5,"chg":-78,"pct":-3.65,"low":1702,"high":2891.5,"dev":21.06,"div":65,"yld":3.15,"per":12.54,"pbr":0.81,"payout":39.6,"nearLow":"非該当","divOK":"該当","both":"非該当","time":1796970600},{"name":"武蔵野銀行","code":"8336","mark":false,"hold":0,"price":2207,"chg":-93,"pct":-4.04,"low":1626.7,"high":3025,"dev":35.68,"div":73,"yld":3.31,"per":12.25,"pbr":0.78,"payout":40.5,"nearLow":"非該当","divOK":"該当","both":"非該当","time":1796970600}];const META={"asOf":"2026-12-11 15:30","builtAt":"2026-12-11 21:59","errors":[]};
+const BANKS=new Set(["8334","7337","8354","8341","5832","8418","8331","5830","8381","7189","8359","8336"]);
+const fmt=(v,d=0)=>v==null?'—':v.toLocaleString('ja-JP',{minimumFractionDigits:d,maximumFractionDigits:d});
+const f2=(v,s='')=>v==null?'—':v.toFixed(2)+s;
+const sgn=v=>v==null?'—':(v>0?'+':'')+v.toFixed(2)+'%';
+document.getElementById('sub').textContent=`株価時点 ${META.asOf||'—'}（JST） ／ 更新 ${META.builtAt} ／ 全${D.length}銘柄 ／ 条件：年初来安値から10%以内 × 予想配当利回り3%以上`;
+if(META.errors.length)document.getElementById('warn').textContent='⚠ 取得できなかった項目：'+META.errors.join('、');
+const tip=document.getElementById('tip');
+function showTip(e,d){tip.innerHTML=`<b>${d.name}</b>（${d.code}）<br>終値 ${fmt(d.price,1)}円 <span class="${d.pct<0?'down':'up'}">${sgn(d.pct)}</span><br>配当利回り ${f2(d.yld,'%')}（${fmt(d.div,1)}円）<br>年初来安値 ${fmt(d.low,1)}円（乖離 ${f2(d.dev,'%')}）<br>PER ${f2(d.per)} / PBR ${f2(d.pbr)}${d.hold?`<br>保有 ${d.hold}株`:''}`;tip.style.display='block';moveTip(e)}
+function moveTip(e){tip.style.left=Math.min(e.clientX+14,innerWidth-230)+'px';tip.style.top=(e.clientY+14)+'px'}
+const hideTip=()=>tip.style.display='none';
+const FILTERS=[['all','すべて'],['both','★ 両条件該当'],['div','配当3%以上'],['near','安値10%以内'],['hold','保有中'],['mark','〇 印'],['bank','地銀']];
+let filt='all',q='',sortKey='yld',sortDir=-1;
+const pass=d=>{if(q&&!(d.name.includes(q)||d.code.includes(q)))return false;
+ return filt==='all'||(filt==='both'&&d.both==='該当')||(filt==='div'&&d.divOK==='該当')||(filt==='near'&&d.nearLow==='該当')||(filt==='hold'&&d.hold>0)||(filt==='mark'&&d.mark)||(filt==='bank'&&BANKS.has(d.code))};
+const colorOf=d=>d.both==='該当'?'var(--s2)':'var(--s1)';
+function kpis(){const both=D.filter(d=>d.both==='該当'),hold=D.filter(d=>d.hold>0),ys=D.filter(d=>d.yld!=null),avg=ys.reduce((s,d)=>s+d.yld,0)/ys.length,top=[...ys].sort((a,b)=>b.yld-a.yld)[0];
+ const holdVal=hold.reduce((s,d)=>s+(d.price||0)*d.hold,0),holdDiv=hold.reduce((s,d)=>s+(d.div||0)*d.hold,0),holdChg=hold.reduce((s,d)=>s+(d.chg||0)*d.hold,0);
+ document.getElementById('kpis').innerHTML=[
+ ['★ 両条件該当',both.length+' 銘柄',both.map(d=>d.name).join('・')||'なし'],
+ ['配当3%以上',D.filter(d=>d.divOK==='該当').length+' / '+D.length,'平均利回り '+avg.toFixed(2)+'%'],
+ ['最高利回り',top?top.yld.toFixed(2)+'%':'—',top?top.name:''],
+ ['保有評価額','約'+fmt(holdVal)+'円',`${hold.length}銘柄 ／ 前日比 ${holdChg>=0?'+':''}${fmt(holdChg)}円`],
+ ['保有分の年間配当(予想)',fmt(holdDiv)+'円','税引前'],
+ ['安値10%以内',D.filter(d=>d.nearLow==='該当').length+' 銘柄','年初来安値圏']
+ ].map(k=>`<div class="card kpi"><div class="l">${k[0]}</div><div class="v">${k[1]}</div><div class="n">${k[2]}</div></div>`).join('')}
+function filters(){const el=document.getElementById('filters');el.innerHTML=FILTERS.map(f=>`<button data-f="${f[0]}" class="${f[0]===filt?'on':''}">${f[1]}</button>`).join('')+`<input id="q" placeholder="銘柄名・コード検索" value="${q}">`;
+ el.querySelectorAll('button').forEach(b=>b.onclick=()=>{filt=b.dataset.f;render()});const i=el.querySelector('#q');i.oninput=()=>{q=i.value.trim();renderData()}}
+const ns='http://www.w3.org/2000/svg';
+function scatter(){const s=document.getElementById('scatter');const W=520,H=340,m={l:44,r:14,t:10,b:36};const pts=D.filter(d=>d.dev!=null&&d.yld!=null&&pass(d));
+ const all=D.filter(d=>d.dev!=null&&d.yld!=null);
+ const xMax=Math.max(20,Math.ceil(Math.max(...all.map(d=>d.dev))/10)*10),yMax=Math.max(5.5,Math.ceil(Math.max(...all.map(d=>d.yld))*2)/2+0.5),yMin=0.5;
+ const X=v=>m.l+v/xMax*(W-m.l-m.r),Y=v=>H-m.b-(v-yMin)/(yMax-yMin)*(H-m.t-m.b);
+ const xs=xMax>40?10:5;let h='';for(let x=0;x<=xMax;x+=xs)h+=`<line x1="${X(x)}" x2="${X(x)}" y1="${m.t}" y2="${H-m.b}" stroke="var(--grid)"/><text x="${X(x)}" y="${H-m.b+16}" text-anchor="middle">${x}%</text>`;
+ for(let y=1;y<=yMax;y++)h+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(y)}" y2="${Y(y)}" stroke="var(--grid)"/><text x="${m.l-6}" y="${Y(y)+4}" text-anchor="end">${y}%</text>`;
+ h+=`<rect x="${X(0)}" y="${Y(yMax)}" width="${X(10)-X(0)}" height="${Y(3)-Y(yMax)}" fill="var(--s2)" opacity=".08" stroke="var(--s2)" stroke-dasharray="4 3"/>`;
+ h+=`<text x="${W/2}" y="${H-4}" text-anchor="middle">年初来安値からの乖離率</text><text transform="rotate(-90)" x="${-H/2+10}" y="12" text-anchor="middle">配当利回り</text>`;
+ s.innerHTML=h;
+ pts.forEach(d=>{const c=document.createElementNS(ns,'circle');c.setAttribute('cx',X(d.dev));c.setAttribute('cy',Y(d.yld));c.setAttribute('r',d.hold?8:6);c.setAttribute('fill',colorOf(d));c.setAttribute('stroke','var(--surface-1)');c.setAttribute('stroke-width',2);c.style.cursor='pointer';
+  c.onmouseenter=e=>showTip(e,d);c.onmousemove=moveTip;c.onmouseleave=hideTip;s.appendChild(c);
+  if(d.both==='該当'||d.hold||d.dev>xMax*0.4){const t=document.createElementNS(ns,'text');t.setAttribute('x',X(d.dev)+10);t.setAttribute('y',Y(d.yld)+4);t.textContent=d.name;s.appendChild(t)}});}
+function bars(){const s=document.getElementById('bars');const rows=D.filter(d=>d.yld!=null&&pass(d)).sort((a,b)=>b.yld-a.yld);const rh=20,lw=150,W=520,H=Math.max(rows.length*rh+24,60);s.setAttribute('viewBox',`0 0 ${W} ${H}`);
+ const mx=Math.max(5.5,...rows.map(d=>d.yld+0.5));const X=v=>lw+v/mx*(W-lw-44);let h='';
+ rows.forEach((d,i)=>{const y=i*rh+4;h+=`<text x="${lw-8}" y="${y+12}" text-anchor="end">${d.hold?'● ':''}${d.name}</text><rect data-i="${D.indexOf(d)}" x="${lw}" y="${y+3}" width="${X(d.yld)-lw}" height="${rh-6}" rx="4" fill="${colorOf(d)}"/><text x="${X(d.yld)+5}" y="${y+12}">${d.yld.toFixed(2)}%</text>`});
+ h+=`<line x1="${X(3)}" x2="${X(3)}" y1="0" y2="${rows.length*rh+6}" stroke="var(--text-secondary)" stroke-dasharray="4 3"/><text x="${X(3)}" y="${rows.length*rh+20}" text-anchor="middle">3%</text>`;
+ s.innerHTML=h;s.querySelectorAll('rect').forEach(r=>{const d=D[r.dataset.i];r.style.cursor='pointer';r.onmouseenter=e=>showTip(e,d);r.onmousemove=moveTip;r.onmouseleave=hideTip})}
+const COLS=[['name','銘柄'],['price','終値'],['chg','前日差'],['pct','前日比'],['yld','利回り'],['div','配当'],['low','年初来安値'],['dev','安値乖離'],['high','年初来高値'],['per','PER(実績)'],['pbr','PBR'],['payout','配当性向'],['hold','保有']];
+function table(){const rows=D.filter(pass).sort((a,b)=>{const x=a[sortKey],y=b[sortKey];if(x==null)return 1;if(y==null)return -1;return (x>y?1:x<y?-1:0)*sortDir});
+ const t=document.getElementById('tbl');
+ t.innerHTML=`<thead><tr>${COLS.map(c=>`<th data-k="${c[0]}">${c[1]}${sortKey===c[0]?(sortDir>0?' ▲':' ▼'):''}</th>`).join('')}</tr></thead><tbody>${rows.map(d=>`<tr>
+ <td>${d.name} <span style="color:var(--text-muted)">${d.code}</span>${d.both==='該当'?'<span class="tag both">両条件</span>':''}${d.mark?'<span class="tag">〇</span>':''}</td>
+ <td>${fmt(d.price,1)}</td><td class="${d.chg<0?'down':'up'}">${d.chg==null?'—':(d.chg>0?'+':'')+fmt(d.chg,1)}</td><td class="${d.pct<0?'down':'up'}">${sgn(d.pct)}</td>
+ <td><b>${f2(d.yld,'%')}</b>${d.yld!=null?`<span class="bar" style="width:${d.yld*10}px"></span>`:''}</td><td>${fmt(d.div,1)}</td>
+ <td>${fmt(d.low,1)}</td><td>${f2(d.dev,'%')}</td><td>${fmt(d.high,1)}</td>
+ <td>${f2(d.per)}</td><td>${f2(d.pbr)}</td><td>${d.payout==null?'—':d.payout.toFixed(1)+'%'}</td><td>${d.hold?d.hold+'株':''}</td></tr>`).join('')}</tbody>`;
+ t.querySelectorAll('th').forEach(th=>th.onclick=()=>{const k=th.dataset.k;if(sortKey===k)sortDir*=-1;else{sortKey=k;sortDir=k==='name'||k==='dev'?1:-1}table()})}
+function renderData(){scatter();bars();table()}
+function render(){filters();renderData()}
+kpis();render();
+</script></body></html>

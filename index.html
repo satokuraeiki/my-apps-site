@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>マイアプリ一覧</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #fff; --text: #1f2430; --sub: #626b7a; --line: #e3e6eb;
+    --accent: #2f6fdf; --live: #1a9e5c; --warn: #b7791f;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #15181e; --card: #1e222a; --text: #e8eaee; --sub: #9aa3b2; --line: #2d323c;
+            --accent: #6aa0ff; --live: #4cc98a; --warn: #e0b052; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", "Hiragino Sans", "Meiryo", sans-serif;
+         background: var(--bg); color: var(--text); line-height: 1.5; }
+  header { padding: 28px 32px 8px; }
+  h1 { margin: 0; font-size: 26px; }
+  header p { margin: 6px 0 0; color: var(--sub); font-size: 14px; }
+  .search { margin: 16px 32px 0; }
+  .search input { width: 100%; max-width: 420px; padding: 9px 12px; border-radius: 8px;
+                  border: 1px solid var(--line); background: var(--card); color: var(--text); font-size: 14px; }
+  section { padding: 12px 32px 8px; }
+  h2 { font-size: 16px; margin: 18px 0 10px; color: var(--sub); font-weight: 600;
+       border-bottom: 1px solid var(--line); padding-bottom: 6px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px;
+          display: flex; flex-direction: column; gap: 8px; }
+  .card .top { display: flex; align-items: center; gap: 10px; }
+  .icon { font-size: 26px; width: 40px; height: 40px; display: grid; place-items: center;
+          border-radius: 10px; background: var(--bg); flex-shrink: 0; }
+  .card h3 { margin: 0; font-size: 15px; }
+  .card h3::before { content: attr(data-n); display: inline-block; min-width: 22px; height: 22px;
+          line-height: 22px; text-align: center; margin-right: 8px; border-radius: 6px;
+          background: var(--accent); color: #fff; font-size: 12px; font-weight: 700; padding: 0 4px; }
+  .desc { color: var(--sub); font-size: 13px; margin: 0; flex: 1; }
+  .tags { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tag { font-size: 11px; padding: 2px 8px; border-radius: 99px; border: 1px solid var(--line); color: var(--sub); }
+  .btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  a.btn { text-decoration: none; font-size: 13px; padding: 6px 12px; border-radius: 8px;
+          background: var(--accent); color: #fff; font-weight: 600; }
+  a.btn.live { background: var(--live); }
+  a.btn.ghost { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+  .note { font-size: 12px; color: var(--warn); margin: 0; }
+  code { font-size: 12px; background: var(--bg); padding: 1px 5px; border-radius: 4px; }
+  .copy { cursor: pointer; border: 1px solid var(--line); background: var(--card); color: var(--sub);
+          font-size: 11px; border-radius: 6px; padding: 1px 6px; margin-left: 4px; }
+  footer { padding: 20px 32px 32px; color: var(--sub); font-size: 12px; }
+</style>
+<meta name="robots" content="noindex,nofollow">
+</head>
+<body>
+<header>
+  <h1>🗂️ マイアプリ一覧</h1>
+  <p>MulmoClaude で作成したアプリ・ダッシュボード（最終更新: 2026-12-11 22:03 JST）</p>
+</header>
+<div class="search"><input id="q" type="search" placeholder="🔍 アプリを絞り込み（例: FX, 株, ニュース）"></div>
+
+<section>
+  <h2>📊 ダッシュボード</h2>
+  <div class="grid">
+    <div class="card">
+      <div class="top"><div class="icon">📈</div><h3>株式ダッシュボード</h3></div>
+      <p class="desc">米国株・日本株・ETF・指数の監視銘柄（44件）を指標・色分けつきで一覧。3ヶ月スパークライン表示。</p>
+      <div class="tags"><span class="tag">株</span><span class="tag">Yahoo Finance</span></div>
+      <div class="btns">
+        <a class="btn" href="stock-dashboard/index.html" target="_blank">▶ 開く</a>
+      </div>
+    </div>
+    <div class="card">
+      <div class="top"><div class="icon">📰</div><h3>World News Dashboard</h3></div>
+      <p class="desc">世界ニュースをジャンル別に集約（RSS）。ジャンル・サイトは feeds.json で編集可能。</p>
+      <div class="tags"><span class="tag">ニュース</span><span class="tag">RSS</span></div>
+      <div class="btns">
+        <a class="btn" href="news-dashboard/index.html" target="_blank">▶ 開く</a>
+      </div>
+    </div>
+    <div class="card">
+      <div class="top"><div class="icon">🛒</div><h3>買い物リスト ダッシュボード</h3></div>
+      <p class="desc">高配当株の買い候補（27銘柄）。「年初来安値から10%以内 × 予想配当利回り3%以上」の両条件該当を散布図・ランキング・一覧で確認。</p>
+      <div class="tags"><span class="tag">株</span><span class="tag">高配当</span><span class="tag">12/11終値ベース</span></div>
+      <div class="btns"><a class="btn" href="2026/11/page-1795356375856.html" target="_blank">▶ 開く</a></div>
+    </div>
+    <div class="card">
+      <div class="top"><div class="icon">🔎</div><h3>東証プライム 全銘柄スクリーナー</h3></div>
+      <p class="desc">東証プライム全1,554銘柄を、業種・配当利回り・安値乖離・PER・PBR・ROE・配当性向・時価総額で絞り込み。CSV出力対応。</p>
+      <div class="tags"><span class="tag">株</span><span class="tag">日本株</span><span class="tag">スクリーニング</span><span class="tag">Yahoo Finance</span></div>
+      <div class="btns"><a class="btn" href="prime-screener/index.html" target="_blank">▶ 開く</a></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>💱 FX 分析アプリ</h2>
+  <div class="grid">
+    <div class="card">
+      <div class="top"><div class="icon">🌐</div><h3>マーケット分析アプリ（マルチ銘柄）</h3></div>
+      <p class="desc">USD/JPY・EUR/USD・GBP/JPY・金・原油ほかを切り替えて、売買シナリオのチャート表示とシナリオ履歴を確認。</p>
+      <div class="tags"><span class="tag">FX</span><span class="tag">シナリオ</span><span class="tag">メイン</span></div>
+      <div class="btns"><a class="btn" href="2026/09/fx-market-app.html" target="_blank">▶ 開く</a></div>
+    </div>
+    <div class="card">
+      <div class="top"><div class="icon">🧭</div><h3>USD/JPY チャート分析（環境認識フレームワーク）</h3></div>
+      <p class="desc">ローソク足チャート＋RSI/MACDに、シン@FX専業氏のフレームワーク（環境認識・レジサポ転換・3波）を適用したUSD/JPY分析。</p>
+      <div class="tags"><span class="tag">FX</span><span class="tag">USD/JPY</span><span class="tag">分析</span></div>
+      <div class="btns"><a class="btn" href="2026/09/fx-usdjpy-framework-analysis.html" target="_blank">▶ 開く</a></div>
+    </div>
+  </div>
+</section>
+
+<footer>※ 各アプリは最終更新時点のスナップショットです。株価・為替データは Yahoo Finance（非公式）等によるもので、遅延・誤差を含みます。投資判断はご自身で。個人用のページです。URLの拡散・データの再配布はご遠慮ください。</footer>
+
+<script>
+  document.querySelectorAll(".card h3").forEach((h, i) => h.setAttribute("data-n", i + 1));
+  document.getElementById("q").addEventListener("input", (e) => {
+    const q = e.target.value.trim().toLowerCase();
+    document.querySelectorAll(".card").forEach((c) => {
+      c.style.display = !q || c.textContent.toLowerCase().includes(q) ? "" : "none";
+    });
+    document.querySelectorAll("section").forEach((s) => {
+      const any = [...s.querySelectorAll(".card")].some((c) => c.style.display !== "none");
+      s.style.display = any ? "" : "none";
+    });
+  });
+  document.querySelectorAll(".copy").forEach((b) => {
+    b.addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = "✓"; }
+      catch { b.textContent = "失敗"; }
+      setTimeout(() => (b.textContent = "コピー"), 1500);
+    });
+  });
+</script>
+</body>
+</html>
